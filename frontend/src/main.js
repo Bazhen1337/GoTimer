@@ -1,63 +1,23 @@
-import {Events, WML} from "@wailsio/runtime";
-import {GreetService} from "../bindings/gotimer";
+const minutesInput = document.getElementById('minutes');
+const secondsInput = document.getElementById('seconds');
+const totalTimer = document.getElementById('remaining-time');
 
-// Wire up data-wml-openURL links (logos + footer "Docs" link) once the DOM is ready.
-WML.Enable();
+function updateTotalTimer() {
+    const minutes = minutesInput.valueAsNumber || 0;
+    const seconds = secondsInput.valueAsNumber || 0;
 
-const resultElement = document.getElementById('result');
-const timeElement = document.getElementById('time');
-const titleNameElement = document.querySelector('.title-name');
-const toastElement = document.getElementById('toast');
-let toastTimer;
-
-// Show the actual Wails version this project was generated against.
-document.getElementById('version').innerText = "v3.0.0";
-
-// Crossfade the framework word in the heading ("Wails + JavaScript") to the name
-// the user entered ("Wails + <name>"): the old word fades out while the new one
-// fades in over the same spot.
-function swapTitleName(name) {
-    const current = titleNameElement.querySelector('.title-name-text:not(.is-outgoing)');
-    if (!current || current.textContent === name) {
+    if (!minutesInput.validity.valid || !secondsInput.validity.valid ||
+        !Number.isSafeInteger(minutes)) {
         return;
     }
-    const incoming = document.createElement('span');
-    incoming.className = 'title-name-text is-entering';
-    incoming.textContent = name;
-    current.classList.add('is-outgoing');
-    titleNameElement.appendChild(incoming);
-    // Force a reflow so the transitions run from the starting state.
-    void incoming.offsetWidth;
-    incoming.classList.remove('is-entering');
-    current.classList.add('is-leaving');
-    current.addEventListener('transitionend', () => current.remove(), {once: true});
+
+    const formattedMinutes = String(minutes).padStart(2, '0');
+    const formattedSeconds = String(seconds).padStart(2, '0');
+
+    totalTimer.textContent = `${formattedMinutes}:${formattedSeconds}`;
+    totalTimer.dateTime = `PT${minutes}M${seconds}S`;
 }
 
-// Pop the toast with the message Go returned, then auto-dismiss it.
-function showToast(message) {
-    resultElement.innerText = message;
-    toastElement.classList.add('is-visible');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastElement.classList.remove('is-visible'), 4000);
-}
-
-window.doGreet = async () => {
-    let name = document.getElementById('name').value;
-    if (!name) {
-        name = 'anonymous';
-    }
-    swapTitleName(name);
-    try {
-        showToast(await GreetService.Greet(name));
-    } catch (err) {
-        console.error(err);
-    }
-}
-
-Events.On('time', (time) => {
-    // The full RFC1123 stamp is too wide for the footer on a phone, so on narrow
-    // screens (matching the CSS breakpoint) we show just the clock time.
-    const full = time.data;
-    const compact = (full.match(/\d{1,2}:\d{2}:\d{2}/) || [full])[0];
-    timeElement.innerText = window.matchMedia('(max-width: 640px)').matches ? compact : full;
-});
+minutesInput.addEventListener('input', updateTotalTimer);
+secondsInput.addEventListener('input', updateTotalTimer);
+updateTotalTimer();
